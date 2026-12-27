@@ -1,0 +1,5 @@
+node_modules/
+dist/
+work/
+downloads/
+__pycache__/

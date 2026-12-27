@@ -1,0 +1,10 @@
+{
+  "name": "hollow-face-generator",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "build": "python3 build.py" },
+  "devDependencies": {
+    "@fontsource-variable/familjen-grotesk": "6.0.0",
+    "onnxruntime-web": "1.31.1"
+  }
+}
