@@ -29,7 +29,7 @@ function createView(canvas) {
   const face = mk(), rear = mk(), box = mk(), ground = mk(), fill = (g, p, n, i) => { gl.bindVertexArray(g.a); gl.bindBuffer(gl.ARRAY_BUFFER, g.b[0]); gl.bufferData(gl.ARRAY_BUFFER, p, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, g.b[1]); gl.bufferData(gl.ARRAY_BUFFER, n, gl.DYNAMIC_DRAW); if (i) { gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW); g.n = i.length; } };
   const gi = new Uint32Array((NX - 1) * (NY - 1) * 6); for (let j = 0, t = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, c = a + NX; gi[t++] = a; gi[t++] = c; gi[t++] = c + 1; gi[t++] = a; gi[t++] = c + 1; gi[t++] = a + 1; }
   for (const m of [face, rear]) fill(m, new Float32Array(NN * 3), new Float32Array(NN * 3), gi);
-  gl.bindVertexArray(face.a); gl.bindBuffer(gl.ARRAY_BUFFER, thick); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(face.a); gl.bindBuffer(gl.ARRAY_BUFFER, thick); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NN), gl.DYNAMIC_DRAW); /* Safari's engine draws nothing from an empty buffer */ gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
   const g = [-4, 0, -.9, 4, 0, -.9, 4, 0, .62, -4, 0, .62, -4, -.07, .62, 4, -.07, .62, -4, -.001, .62, 4, -.001, .62];
   fill(ground, new Float32Array(g), new Float32Array(24), new Uint32Array([0, 3, 2, 0, 2, 1, 6, 4, 5, 6, 5, 7]));
   let T = 0.3, yaw = 0.35, pitch = 0.06, light = 'below', open = false, photoGlow = false, auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, held = false, dirty = true, t0 = performance.now(), scale = 1;

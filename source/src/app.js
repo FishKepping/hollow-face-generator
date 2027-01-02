@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id), text = id => $(id).textContent.trim();
+const online = typeof site !== 'undefined', part = id => online ? site.parts[id] : text(id); // the models: downloaded by site.js on the website, inside the page otherwise
 const MESH = JSON.parse(text('face-mesh')), view = createView($('stage'));
 const DEFAULTS = { height: 150, depth: 40, detail: 0.35, cut: 0, shell: 1.6, dark: 3 }, S = { ...DEFAULTS };
 let bed = [256, 256, 256], style = 'solid'; const up = () => style === 'photo'; // photo glow prints standing up
@@ -34,7 +35,7 @@ function start(cpuOnly) {
   engine = cpuOnly ? 'cpu' : 'gpu'; ready = false; sent = false; if (worker) worker.terminate();
   const url = URL.createObjectURL(new Blob([text('worker-js')], { type: 'text/javascript' })); worker = new Worker(url); worker.onmessage = hear;
   worker.onerror = e => { e.preventDefault(); failed('init'); };
-  worker.postMessage({ type: 'init', cpu: { js: text('ort-cpu-js'), mjs: text('ort-cpu-mjs'), wasm: text('ort-cpu-wasm') }, gpu: cpuOnly ? null : { js: text('ort-gpu-js'), mjs: text('ort-gpu-mjs'), wasm: text('ort-gpu-wasm') }, depth: text('net-depth'), face: text('net-face'), lm: text('net-mesh'), forceCpu: cpuOnly, forceGpu: /#gpu/.test(location.hash) });
+  worker.postMessage({ type: 'init', cpu: { js: part('ort-cpu-js'), mjs: part('ort-cpu-mjs'), wasm: part('ort-cpu-wasm') }, gpu: cpuOnly ? null : { js: part('ort-gpu-js'), mjs: part('ort-gpu-mjs'), wasm: part('ort-gpu-wasm') }, depth: part('net-depth'), face: part('net-face'), lm: part('net-mesh'), forceCpu: cpuOnly, forceGpu: /#gpu/.test(location.hash) });
   clearTimeout(watch); if (!cpuOnly && !/#gpu/.test(location.hash)) watch = setTimeout(() => failed('init'), 30000); // a stuck graphics driver must not block the page
 }
 function failed(stage) {
@@ -43,7 +44,7 @@ function failed(stage) {
   work(false); say(stage === 'init' ? 'The depth model could not start. Close other tabs to free memory, then reload this page in an up-to-date Chrome or Edge.' : 'That photo could not be processed. Try a smaller or different one.', true);
 }
 function hear({ data: m }) {
-  if (m.type === 'ready') { clearTimeout(watch); ready = true; engine = m.backend; document.body.dataset.engine = engine; if (waiting) { const f = waiting; waiting = null; f(); } else if (!photo) say('Ready. Your photo stays on this computer.'); return; }
+  if (m.type === 'ready') { clearTimeout(watch); ready = true; engine = m.backend; document.body.dataset.engine = engine; if (waiting) { const f = waiting; waiting = null; f(); } else if (!photo) say('Ready. Your photo stays on this device.'); return; }
   if (m.type === 'depth') sent = false;
   if (m.type === 'error') { if (m.stage !== 'init' && m.id !== job) { sent = false; return; } sent = false; failed(m.stage); return; }
   if (m.id !== job) { if (frame) settle(); return; }
@@ -63,7 +64,15 @@ async function load(file) {
   const k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); b.close && b.close();
   photo = c; name = (file.name || 'photo').replace(/\.[^.]*$/, ''); frame = home = face = null; maps = []; clearTimeout(rest); document.body.classList.add('has-photo'); $('kind').textContent = ''; crop(); work(true);
   $('zoom').value = 0; $('zoom-v').textContent = '100%'; began = performance.now();
-  if (ready) begin(); else { waiting = begin; job++; say('Warming up the depth model. This happens once each time you open the page.'); }
+  fetchModels(); if (ready) begin(); else { waiting = begin; job++; say('Warming up the depth model. This happens once each time you open the page.'); }
+}
+/* Website only: gets the models once someone wants to use them, so a look at the page stays small. */
+let fetching = false;
+async function fetchModels() {
+  if (!online || fetching) return; fetching = true;
+  try { await site.load((mb, of) => { if (!$('status').classList.contains('bad')) say(`Downloading the depth model: ${mb} of ${of} MB`); }); }
+  catch (e) { console.warn(e); fetching = false; work(false); say('The depth model did not finish downloading. Check your connection, then choose the photo again.', true); return; }
+  if (!$('status').classList.contains('bad')) say('Warming up the depth model…'); start(plain);
 }
 async function begin() {
   const id = ++job; maps = []; frame = null; work(true); say('Finding the face…'); const bm = await createImageBitmap(photo); if (id === job) worker.postMessage({ type: 'photo', id, bitmap: bm }, [bm]);
@@ -154,6 +163,7 @@ $('licence-close').addEventListener('click', () => $('licence-box').close());
 $('sway').addEventListener('click', () => view && view.sway()); $('closer').addEventListener('click', () => view && view.zoom(1.25)); $('further').addEventListener('click', () => view && view.zoom(0.8));
 for (const r of document.querySelectorAll('[name=scene]')) r.addEventListener('change', () => { scene = r.value; render(); });
 $('reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); $('filament').selectedIndex = 0; limits(); for (const k in S) $(k).value = S[k]; show(); scene = 'photo'; document.querySelector('[name=scene][value=photo]').checked = true; if (home) put(home.x, home.y, home.h); render(); });
+if (online) { $('file').addEventListener('click', fetchModels); addEventListener('dragenter', fetchModels, { once: true }); } // a head start while they pick
 for (const id of ['file', 'file2']) $(id).addEventListener('change', e => { load(e.target.files[0]); e.target.value = ''; });
 let depthN = 0; addEventListener('dragenter', e => { e.preventDefault(); depthN++; document.body.classList.add('drop'); }); addEventListener('dragleave', () => { if (--depthN <= 0) { depthN = 0; document.body.classList.remove('drop'); } });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); depthN = 0; document.body.classList.remove('drop'); load(e.dataTransfer.files[0]); });
@@ -174,5 +184,6 @@ $('strip').addEventListener('click', async () => {
 $('save').addEventListener('click', () => download('3mf')); $('stl').addEventListener('click', () => download('stl'));
 if (!view) say('This browser has 3D graphics turned off, so there is no preview. Downloads still work.', true);
 limits(); example(); refresh();
-if (view) { view.pose(0.35, 0.06); view.sway(); view.paused = true; } // one still picture first; moving it would slow down loading the rest of the file
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start(/#cpu/.test(location.hash))); else start(/#cpu/.test(location.hash)); // the models sit at the end of the file
+if (view) { view.pose(0.35, 0.06); view.sway(); view.paused = !online; } // one still picture first; moving it would slow down loading the rest of the file
+const plain = /#cpu/.test(location.hash);
+if (online) { /* fetchModels starts it */ } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => start(plain)); else start(plain); // the models sit at the end of the file

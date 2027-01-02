@@ -8,13 +8,15 @@ The generator was vibe coded in an afternoon and worked too well not to share. H
 
 It turns a photo into a face that follows you with or without a lithophane like effect, you choose (or print two). Drop in a photo of a person or a pet and get a 3D printable hollow face. The face is carved into the block, but your eye insists it is bulging out, and it seems to turn and follow you as you walk past.
 
-This download is a small tool, not a single model. It is one web page that runs on your own computer, so you can make a hollow face from any photo you like.
+This is a small tool, not a single model. It runs in your own browser, so you can make a hollow face from any photo you like.
 
-**[Download hollow-face-maker.zip](../../raw/main/hollow-face-maker.zip)** (41 MB)
+**[Open the Hollow Face Generator](https://fishkepping.github.io/hollow-face-generator/)** in your browser, with nothing to install. Your first photo also downloads the depth model (38 MB).
+
+Or **[download hollow-face-maker.zip](../../raw/main/hollow-face-maker.zip)** (41 MB) to keep a copy that works offline.
 
 ## How to use it
 
-1. Unzip the download and double-click `hollow-face-maker.html`. Use an up-to-date Chrome or Edge browser.
+1. Open the [website](https://fishkepping.github.io/hollow-face-generator/), or unzip the download and double-click `hollow-face-maker.html`. An up-to-date Chrome or Edge browser works best.
 2. Choose a photo. One person or pet, facing the camera, works best.
 3. Pick your printer, then adjust the size, depth and detail while you watch the preview.
 4. Pick your filament. The presets are a best guess and should work, but please play around and find what works best for you and your filament.
@@ -47,7 +49,10 @@ Depth from one photo is an estimate, so expect a good likeness and not an exact 
 
 ## Privacy
 
-Everything happens on your computer. The page works offline and is blocked from connecting to the internet, so your photos are not uploaded.
+Everything happens on your own device, and your photos are not uploaded.
+
+- **The download** works offline and is blocked from connecting to the internet.
+- **The website** may only download its own files. Once the depth model has arrived, and before any photo is processed, it blocks its own connection too. GitHub hosts the website, so it can see that someone visited, as with any web page.
 
 ## Source
 

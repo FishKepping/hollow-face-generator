@@ -2,7 +2,8 @@
 let depthS, faceS, lmS, backend = '', depthSize;
 const post = (m, t) => self.postMessage(m, t || []);
 
-function bytes(b64) {
+function bytes(b64) { // the offline page sends base64 text, the website sends bytes
+  if (typeof b64 !== 'string') return b64;
   if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64);
   const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u;
 }
